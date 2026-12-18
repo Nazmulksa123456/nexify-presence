@@ -14,7 +14,7 @@ class ActivityStore(context: Context) {
         context.getSharedPreferences("nexify_local_data", Context.MODE_PRIVATE)
 
     fun loadConfigurations(): List<ActivityConfiguration> =
-        readArray(CONFIGURATIONS).map(::configurationFromJson)
+        readArray(CONFIGURATIONS).mapObjects(::configurationFromJson)
 
     fun saveConfigurations(configurations: List<ActivityConfiguration>) {
         writeArray(CONFIGURATIONS, JSONArray().apply {
@@ -23,7 +23,7 @@ class ActivityStore(context: Context) {
     }
 
     fun loadSavedGames(): List<SavedGame> =
-        readArray(SAVED_GAMES).map(::savedGameFromJson)
+        readArray(SAVED_GAMES).mapObjects(::savedGameFromJson)
 
     fun saveSavedGames(games: List<SavedGame>) {
         writeArray(SAVED_GAMES, JSONArray().apply {
@@ -43,6 +43,13 @@ class ActivityStore(context: Context) {
     private fun writeArray(key: String, value: JSONArray) {
         preferences.edit().putString(key, value.toString()).apply()
     }
+
+    private fun <T> JSONArray.mapObjects(transform: (JSONObject) -> T): List<T> =
+        buildList {
+            for (index in 0 until length()) {
+                add(transform(getJSONObject(index)))
+            }
+        }
 
     private fun configurationToJson(configuration: ActivityConfiguration) =
         JSONObject().apply {
