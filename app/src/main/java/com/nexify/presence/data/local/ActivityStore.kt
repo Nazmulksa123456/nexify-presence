@@ -37,6 +37,12 @@ class ActivityStore(context: Context) {
         preferences.edit().putBoolean(COMPACT_LAYOUT, compact).apply()
     }
 
+    fun hasCompletedSetup(): Boolean = preferences.getBoolean(SETUP_COMPLETE, false)
+
+    fun saveSetupComplete(complete: Boolean) {
+        preferences.edit().putBoolean(SETUP_COMPLETE, complete).apply()
+    }
+
     private fun readArray(key: String): JSONArray =
         JSONArray(preferences.getString(key, "[]"))
 
@@ -126,5 +132,6 @@ class ActivityStore(context: Context) {
         const val CONFIGURATIONS = "activity_configurations"
         const val SAVED_GAMES = "saved_games"
         const val COMPACT_LAYOUT = "compact_layout"
+        const val SETUP_COMPLETE = "setup_complete"
     }
 }

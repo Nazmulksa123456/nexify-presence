@@ -117,7 +117,7 @@ fun ProfileAvatar(monogram: String, modifier: Modifier = Modifier, large: Boolea
 }
 
 @Composable
-fun ConnectionStatusCard() {
+fun ConnectionStatusCard(connected: Boolean) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -144,7 +144,7 @@ fun ConnectionStatusCard() {
             ) {
                 Text("Discord", style = MaterialTheme.typography.titleMedium, color = PresenceColors.textPrimary)
                 Text(
-                    "Local preview only",
+                    if (connected) "Discord profile authorization" else "Local preview only",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textSecondary,
                     maxLines = 1,
@@ -161,9 +161,13 @@ fun ConnectionStatusCard() {
                         Modifier
                             .size(6.dp)
                             .clip(CircleShape)
-                            .background(PresenceColors.textMuted),
+                            .background(if (connected) PresenceColors.accentGreen else PresenceColors.textMuted),
                     )
-                    Text("NOT CONNECTED", style = MaterialTheme.typography.labelSmall, color = PresenceColors.textSecondary)
+                    Text(
+                        if (connected) "AUTHORIZED" else "NOT CONNECTED",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (connected) PresenceColors.accentGreen else PresenceColors.textSecondary,
+                    )
                 }
             }
         }

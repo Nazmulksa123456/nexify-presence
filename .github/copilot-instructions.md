@@ -16,7 +16,7 @@
 
 - Use only official, documented Discord APIs and SDKs. Verify current official Android support and capabilities before proposing or implementing an integration.
 - Do not assume desktop RPC works on Android. Do not use self-bots, user tokens, undocumented private APIs, or scrape Discord.
-- Never ask for, log, commit, or persist Discord user tokens, passwords, or other secrets.
+- Never ask for, log, or commit Discord passwords, self-bot/user tokens, or client secrets. Official OAuth access/refresh tokens may only be stored with Android Keystore-backed encryption and must never be logged.
 - Clearly label sample content as demo data. Never present mock connection states or previews as live functionality.
 - Surface unavailable or failed functionality honestly; do not silently substitute fake success.
 

@@ -4,6 +4,12 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val discordClientId = providers.gradleProperty("DISCORD_CLIENT_ID").orElse("").get()
+require(discordClientId.isBlank() || discordClientId.all(Char::isDigit)) {
+    "DISCORD_CLIENT_ID must be the numeric client ID from the Discord Developer Portal."
+}
+val discordOAuthScheme = if (discordClientId.isBlank()) "discord-unconfigured" else "discord-$discordClientId"
+
 android {
     namespace = "com.nexify.presence"
     compileSdk = 35
@@ -14,10 +20,21 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        manifestPlaceholders["discordOAuthScheme"] = discordOAuthScheme
     }
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    buildTypes {
+        debug {
+            buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
+        }
+        release {
+            buildConfigField("String", "DISCORD_CLIENT_ID", "\"$discordClientId\"")
+        }
     }
 
     compileOptions {

@@ -1,5 +1,6 @@
 package com.nexify.presence.feature.create
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +44,7 @@ import com.nexify.presence.data.model.ActivityButton
 import com.nexify.presence.data.model.ActivityConfiguration
 import com.nexify.presence.data.model.ActivityPlatform
 import com.nexify.presence.data.model.SavedGame
+import com.nexify.presence.ui.components.DiscordRemoteImage
 import com.nexify.presence.ui.components.NexifyCard
 import com.nexify.presence.ui.components.NexifyChoiceChip
 import com.nexify.presence.ui.components.NexifyPrimaryButton
@@ -228,11 +232,20 @@ private fun GameCatalogCard(game: CatalogGame, onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    game.artworkMark.take(2).uppercase(),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = PresenceColors.purpleLight,
-                )
+                if (game.image.startsWith("content://")) {
+                    DiscordRemoteImage(
+                        imageUrl = game.image,
+                        contentDescription = "${game.name} image",
+                        modifier = Modifier.fillMaxSize(),
+                        fallbackText = game.artworkMark,
+                    )
+                } else {
+                    Text(
+                        game.artworkMark.take(2).uppercase(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = PresenceColors.purpleLight,
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -269,6 +282,7 @@ fun ActivityEditorScreen(
     onSave: (ActivityConfiguration) -> Unit,
     onCancel: () -> Unit,
 ) {
+    val context = LocalContext.current
     var activityName by remember(initialConfiguration.id) { mutableStateOf(initialConfiguration.activityName) }
     var gameName by remember(initialConfiguration.id) { mutableStateOf(initialConfiguration.gameName) }
     var platformLabel by remember(initialConfiguration.id) { mutableStateOf(initialConfiguration.platformLabel) }
@@ -296,6 +310,23 @@ fun ActivityEditorScreen(
         mutableStateOf(initialConfiguration.buttons.getOrNull(1)?.url.orEmpty())
     }
     var validationMessage by remember(initialConfiguration.id) { mutableStateOf("") }
+    val imagePicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+                customGameImage = uri.toString()
+                validationMessage = ""
+            } catch (failure: SecurityException) {
+                validationMessage = failure.message
+                    ?: "Android could not keep access to that image. Choose another image."
+            }
+        }
+    }
 
     val draft = initialConfiguration.copy(
         activityName = activityName,
@@ -368,13 +399,21 @@ fun ActivityEditorScreen(
                     { state = it },
                     placeholder = "A short secondary line",
                 )
-                NexifyTextField(
-                    "Custom game image URL (optional)",
-                    customGameImage,
-                    { customGameImage = it },
-                    placeholder = "https://…",
-                    keyboardType = KeyboardType.Uri,
-                )
+                OutlinedButton(
+                    onClick = { imagePicker.launch(arrayOf("image/*")) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (customGameImage.startsWith("content://")) "Change device image" else "Choose device image")
+                }
+                if (customGameImage.startsWith("content://")) {
+                    DiscordRemoteImage(
+                        imageUrl = customGameImage,
+                        contentDescription = "Selected custom game image",
+                        modifier = Modifier.fillMaxWidth().height(160.dp),
+                        fallbackText = "Image unavailable",
+                    )
+                    TextButton(onClick = { customGameImage = "" }) { Text("Remove image") }
+                }
                 SettingSwitchRow(
                     title = "Save game to My games",
                     subtitle = "Keep this manually added game in the catalog.",

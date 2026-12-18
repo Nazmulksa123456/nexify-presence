@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">Nexify Presence</string>
+    <string name="media_notification_access">Nexify media detection</string>
+    <string name="detection_notification_channel">App detection</string>
+    <string name="detection_notification_title">App detection is active</string>
+    <string name="detection_notification_text">Selected app usage is checked locally on this device.</string>
+    <string name="stop_detection">Stop</string>
 </resources>
