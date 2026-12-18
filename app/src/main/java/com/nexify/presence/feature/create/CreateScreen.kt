@@ -232,9 +232,9 @@ private fun GameCatalogCard(game: CatalogGame, onClick: () -> Unit) {
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                if (game.image.startsWith("content://")) {
+                if (game.artworkMark.startsWith("content://")) {
                     DiscordRemoteImage(
-                        imageUrl = game.image,
+                        imageUrl = game.artworkMark,
                         contentDescription = "${game.name} image",
                         modifier = Modifier.fillMaxSize(),
                         fallbackText = game.artworkMark,

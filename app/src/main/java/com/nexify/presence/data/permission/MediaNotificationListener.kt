@@ -59,7 +59,7 @@ class MediaNotificationListener : NotificationListenerService() {
         permissionStore.setMediaNotification(
             MediaNotificationData(
                 title = title,
-                artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
+                artist = metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
                 playbackState = playbackState,
             ),
         )
