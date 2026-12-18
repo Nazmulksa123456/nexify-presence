@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.nexify.presence.data.catalog.GameCatalog
 import com.nexify.presence.data.discord.DiscordOAuthRepository
+import com.nexify.presence.data.discord.DiscordSocialSdkBridge
 import com.nexify.presence.data.local.ActivityStore
 import com.nexify.presence.data.local.DiscordProfileStore
 import com.nexify.presence.data.local.SecureCredentialStore
@@ -93,6 +94,10 @@ class MainActivity : ComponentActivity() {
     private var profileLoading by mutableStateOf(false)
     private var profileError by mutableStateOf<String?>(null)
     private var connectionMessage by mutableStateOf<String?>(null)
+    private var publishedActivity by mutableStateOf<ActivityConfiguration?>(null)
+    private var activityStopRequested by mutableStateOf(false)
+    private var activityBusy by mutableStateOf(false)
+    private var activityMessage by mutableStateOf<String?>(null)
     private var permissionMessage by mutableStateOf<String?>(null)
     private var installedApplications by mutableStateOf<List<DetectedApplication>>(emptyList())
     private var pendingRedirect by mutableStateOf<Uri?>(null)
@@ -282,6 +287,15 @@ class MainActivity : ComponentActivity() {
                                     localBio = bio
                                     currentProfile = currentProfile?.copy(localBio = bio)
                                 },
+                                publishedActivity = publishedActivity,
+                                activityStopRequested = activityStopRequested,
+                                activityBusy = activityBusy,
+                                activityMessage = activityMessage,
+                                onEditActivity = {
+                                    editorConfiguration = publishedActivity
+                                    destination = Destination.CREATE
+                                },
+                                onStopActivity = ::stopDiscordActivity,
                                 onCreateActivity = {
                                     editorConfiguration = newCustomActivity()
                                     destination = Destination.CREATE
@@ -303,6 +317,10 @@ class MainActivity : ComponentActivity() {
                                     ActivityEditorScreen(
                                         initialConfiguration = currentEditor,
                                         compactLayout = compactLayout,
+                                        hasPublishedActivity = publishedActivity != null && !activityStopRequested,
+                                        stopRequested = activityStopRequested,
+                                        activityBusy = activityBusy,
+                                        activityMessage = activityMessage,
                                         onSave = { configuration ->
                                             val savedConfiguration = configuration.copy(saveGameToLibrary = false)
                                             val updated = if (configurations.any { it.id == configuration.id }) {
@@ -341,6 +359,8 @@ class MainActivity : ComponentActivity() {
                                             editorConfiguration = null
                                             destination = Destination.PRESETS
                                         },
+                                        onPublish = ::publishDiscordActivity,
+                                        onStop = ::stopDiscordActivity,
                                         onCancel = { editorConfiguration = null },
                                     )
                                 }
@@ -419,6 +439,11 @@ class MainActivity : ComponentActivity() {
         if (::activityStore.isInitialized) permissionSnapshot = readPermissionSnapshot()
     }
 
+    override fun onDestroy() {
+        if (isFinishing && !isChangingConfigurations) DiscordSocialSdkBridge.shutdown()
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -454,6 +479,7 @@ class MainActivity : ComponentActivity() {
             connectionMessage = "Discord OAuth is not configured for this build. Add DISCORD_CLIENT_ID as documented in the README."
             return
         }
+
         connectionMessage = null
         try {
             val authorizationUri = discordRepository.beginAuthorization()
@@ -466,6 +492,36 @@ class MainActivity : ComponentActivity() {
         } catch (failure: Exception) {
             connectionMessage = failure.message ?: "Could not start Discord authorization."
         }
+    }
+
+    private fun publishDiscordActivity(configuration: ActivityConfiguration) {
+        if (activityBusy) return
+        activityBusy = true
+        activityMessage = null
+        DiscordSocialSdkBridge.publish(this, configuration) { result ->
+            activityBusy = false
+            result.onSuccess {
+                publishedActivity = configuration
+                activityStopRequested = false
+                activityMessage = null
+            }.onFailure { failure ->
+                activityMessage = failure.message
+                    ?: "Discord could not confirm this activity. Check Discord and try again."
+            }
+        }
+    }
+
+    private fun stopDiscordActivity() {
+        if (activityBusy || publishedActivity == null) return
+        DiscordSocialSdkBridge.clearActivity(this)
+            .onSuccess {
+                activityStopRequested = true
+                activityMessage =
+                    "Clear request sent to the Discord SDK. It provides no completion callback, so Nexify cannot verify the remote activity has stopped."
+            }
+            .onFailure { failure ->
+                activityMessage = failure.message ?: "Discord could not accept the clear request."
+            }
     }
 
     private fun refreshDiscordProfile() {

@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -34,7 +35,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.nexify.presence.data.model.ActivityConfiguration
 import com.nexify.presence.data.model.DiscordProfile
+import com.nexify.presence.feature.create.ActivityPreview
 import com.nexify.presence.ui.components.DiscordRemoteImage
 import com.nexify.presence.ui.components.NexifyCard
 import com.nexify.presence.ui.components.NexifyPrimaryButton
@@ -57,6 +60,12 @@ fun HomeScreen(
     onRefreshProfile: () -> Unit,
     onDisconnectDiscord: () -> Unit,
     onUpdateLocalBio: (String) -> Unit,
+    publishedActivity: ActivityConfiguration?,
+    activityStopRequested: Boolean,
+    activityBusy: Boolean,
+    activityMessage: String?,
+    onEditActivity: () -> Unit,
+    onStopActivity: () -> Unit,
     onCreateActivity: () -> Unit,
 ) {
     LazyColumn(
@@ -92,38 +101,57 @@ fun HomeScreen(
             )
         }
         item {
-            NexifyCard {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SectionEyebrow("CURRENT ACTIVITY")
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = PresenceColors.surfaceHighlight,
-                    ) {
-                        Text(
-                            "NOT LIVE",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PresenceColors.textMuted,
-                        )
+            if (publishedActivity != null) {
+                Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
+                    ActivityPreview(
+                        configuration = publishedActivity,
+                        useCompactLayout = true,
+                        statusLabel = if (activityStopRequested) "STOP REQUESTED" else "LIVE ON DISCORD",
+                    )
+                    NexifyCard {
+                        activityMessage?.let { message ->
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PresenceColors.textSecondary,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(onClick = onEditActivity, enabled = !activityBusy) {
+                                Text("Edit")
+                            }
+                            OutlinedButton(
+                                onClick = onStopActivity,
+                                enabled = !activityBusy,
+                            ) {
+                                Text(if (activityStopRequested) "Retry stop request" else "Stop")
+                            }
+                        }
                     }
                 }
-                Spacer(Modifier.height(PresenceSpacing.sm))
-                Text(
-                    "No Nexify activity is running",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = PresenceColors.textPrimary,
-                )
-                Text(
-                    "Create and save an activity. Publishing requires Discord's official Android SDK.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PresenceColors.textSecondary,
-                )
-                Spacer(Modifier.height(PresenceSpacing.md))
-                NexifyPrimaryButton("Create activity", onCreateActivity)
+            } else {
+                NexifyCard {
+                    SectionEyebrow("CURRENT ACTIVITY")
+                    Spacer(Modifier.height(PresenceSpacing.sm))
+                    Text(
+                        if (activityBusy) "Waiting for Discord…" else "No activity is running",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = PresenceColors.textPrimary,
+                    )
+                    activityMessage?.let { message ->
+                        Text(
+                            message,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PresenceColors.textSecondary,
+                        )
+                    }
+                    Spacer(Modifier.height(PresenceSpacing.md))
+                    NexifyPrimaryButton("Create activity", onCreateActivity)
+                }
             }
         }
     }

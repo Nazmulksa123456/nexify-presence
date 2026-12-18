@@ -26,7 +26,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +55,7 @@ import com.nexify.presence.ui.components.SectionEyebrow
 import com.nexify.presence.ui.components.SettingSwitchRow
 import com.nexify.presence.ui.theme.PresenceColors
 import com.nexify.presence.ui.theme.PresenceSpacing
+import kotlinx.coroutines.delay
 
 @Composable
 fun CreateScreen(
@@ -279,7 +282,13 @@ private fun EmptyCatalogState(title: String, message: String) {
 fun ActivityEditorScreen(
     initialConfiguration: ActivityConfiguration,
     compactLayout: Boolean,
+    hasPublishedActivity: Boolean,
+    stopRequested: Boolean,
+    activityBusy: Boolean,
+    activityMessage: String?,
     onSave: (ActivityConfiguration) -> Unit,
+    onPublish: (ActivityConfiguration) -> Unit,
+    onStop: () -> Unit,
     onCancel: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -459,7 +468,7 @@ fun ActivityEditorScreen(
                     keyboardType = KeyboardType.Number,
                 )
                 Text(
-                    "Timestamps are saved as entered. No live timer is sent to Discord.",
+                    "These timestamps are sent to Discord when the activity is published.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textMuted,
                 )
@@ -484,9 +493,27 @@ fun ActivityEditorScreen(
                     keyboardType = KeyboardType.Uri,
                 )
                 Text(
-                    "Buttons are shown in this local preview only; Discord publishing is not connected.",
+                    "Discord shows up to two activity buttons to people viewing your profile.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textMuted,
+                )
+            }
+        }
+        if (hasPublishedActivity) {
+            item {
+                SectionEyebrow("LIVE ON DISCORD")
+            }
+        }
+        if (activityMessage != null) {
+            item {
+                Text(
+                    activityMessage,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PresenceColors.purple.copy(alpha = 0.12f))
+                        .padding(PresenceSpacing.md),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PresenceColors.purpleLight,
                 )
             }
         }
@@ -505,6 +532,30 @@ fun ActivityEditorScreen(
         }
         item {
             NexifyPrimaryButton(
+                text = when {
+                    activityBusy -> "Waiting for Discord…"
+                    hasPublishedActivity -> "Update Activity"
+                    else -> "Start Activity"
+                },
+                onClick = {
+                    validationMessage = validateDraft(draft)
+                    if (validationMessage.isBlank() && !activityBusy) onPublish(draft)
+                },
+            )
+        }
+        if (hasPublishedActivity || stopRequested) {
+            item {
+                OutlinedButton(
+                    onClick = onStop,
+                    enabled = !activityBusy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(if (stopRequested) "Retry Stop Request" else "Stop Activity")
+                }
+            }
+        }
+        item {
+            NexifyPrimaryButton(
                 text = "Save activity preset",
                 onClick = {
                     validationMessage = validateDraft(draft)
@@ -514,7 +565,7 @@ fun ActivityEditorScreen(
         }
         item {
             Text(
-                "Saved locally on this device. Nothing is published or sent to Discord.",
+                "Saving a preset is separate from publishing an activity to Discord.",
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = PresenceColors.textMuted,
@@ -526,7 +577,9 @@ fun ActivityEditorScreen(
 private fun validateDraft(configuration: ActivityConfiguration): String {
     if (configuration.activityName.isBlank()) return "Activity name is required."
     val timestamps = listOf(configuration.startTimestamp, configuration.endTimestamp).filter { it.isNotBlank() }
-    if (timestamps.any { it.toLongOrNull() == null }) return "Timestamps must be Unix seconds (numbers only)."
+    if (timestamps.any { timestamp -> timestamp.toLongOrNull()?.let { it < 0 } != false }) {
+        return "Timestamps must be non-negative Unix seconds (numbers only)."
+    }
     val start = configuration.startTimestamp.toLongOrNull()
     val end = configuration.endTimestamp.toLongOrNull()
     if (start != null && end != null && end < start) return "End timestamp must be after the start timestamp."
@@ -558,6 +611,7 @@ private fun EditorSection(title: String, content: @Composable ColumnScope.() -> 
 fun ActivityPreview(
     configuration: ActivityConfiguration?,
     useCompactLayout: Boolean,
+    statusLabel: String = "LOCAL",
 ) {
     val current = configuration ?: ActivityConfiguration(
         activityName = "Midnight Studio",
@@ -567,14 +621,26 @@ fun ActivityPreview(
         details = "Designing something new",
         state = "Late night session",
     )
+    val startTimestamp = current.startTimestamp.toLongOrNull()?.takeIf { it > 0 }
+    var nowSeconds by remember(startTimestamp) {
+        mutableLongStateOf(System.currentTimeMillis() / 1000)
+    }
+    LaunchedEffect(startTimestamp) {
+        if (startTimestamp != null) {
+            while (true) {
+                nowSeconds = System.currentTimeMillis() / 1000
+                delay(1000)
+            }
+        }
+    }
     NexifyCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            SectionEyebrow("ACTIVITY PREVIEW")
-            Text("LOCAL", style = MaterialTheme.typography.labelSmall, color = PresenceColors.purpleLight)
+            SectionEyebrow(if (statusLabel == "LOCAL") "ACTIVITY PREVIEW" else "CURRENT ACTIVITY")
+            Text(statusLabel, style = MaterialTheme.typography.labelSmall, color = PresenceColors.purpleLight)
         }
         Spacer(Modifier.height(if (useCompactLayout) 12.dp else PresenceSpacing.lg))
         Row(
@@ -592,11 +658,26 @@ fun ActivityPreview(
                     ),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    current.gameName.take(1).ifBlank { "✦" }.uppercase(),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = PresenceColors.purpleLight,
-                )
+                val image = when {
+                    statusLabel == "LOCAL" && current.customGameImage.startsWith("content://") ->
+                        current.customGameImage
+                    current.largeImage.startsWith("https://", ignoreCase = true) -> current.largeImage
+                    else -> null
+                }
+                if (image != null) {
+                    DiscordRemoteImage(
+                        imageUrl = image,
+                        contentDescription = "${current.activityName} artwork",
+                        modifier = Modifier.fillMaxSize(),
+                        fallbackText = current.gameName,
+                    )
+                } else {
+                    Text(
+                        current.gameName.take(1).ifBlank { "✦" }.uppercase(),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = PresenceColors.purpleLight,
+                    )
+                }
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
@@ -621,6 +702,13 @@ fun ActivityPreview(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                startTimestamp?.let { startedAt ->
+                    Text(
+                        "Elapsed · ${formatElapsed((nowSeconds - startedAt).coerceAtLeast(0))}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PresenceColors.textMuted,
+                    )
+                }
             }
         }
         val buttons = current.buttons.filter { it.label.isNotBlank() }
@@ -644,10 +732,25 @@ fun ActivityPreview(
         }
         Spacer(Modifier.height(PresenceSpacing.md))
         Text(
-            "Local preview only · not connected to Discord",
+            when {
+                statusLabel == "LOCAL" -> "Local preview only · not connected to Discord"
+                statusLabel == "LIVE ON DISCORD" -> "Discord confirmed this activity update"
+                else -> "Clear request sent · Discord does not provide a stop confirmation callback"
+            },
             style = MaterialTheme.typography.bodyMedium,
             color = PresenceColors.textMuted,
         )
+    }
+}
+
+private fun formatElapsed(totalSeconds: Long): String {
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    val seconds = totalSeconds % 60
+    return if (hours > 0) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%02d:%02d".format(minutes, seconds)
     }
 }
 

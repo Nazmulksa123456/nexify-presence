@@ -77,7 +77,8 @@ class DiscordOAuthRepository(
                 require(uri.getQueryParameters("state").singleOrNull() == pending.state) {
                     "The sign-in response could not be verified. Please try again."
                 }
-                require(uri.getQueryParameters("iss").singleOrNull() == DISCORD_ISSUER) {
+                val issuers = uri.getQueryParameters("iss")
+                require(issuers.isEmpty() || (issuers.size == 1 && issuers.single() == DISCORD_ISSUER)) {
                     "The response did not come from Discord."
                 }
                 val errorCode = uri.getQueryParameters("error").singleOrNull()
