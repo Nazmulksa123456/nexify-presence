@@ -203,21 +203,6 @@ private fun initialize(activity: Activity): String? {
     }
 }
 
-            if (!initialized) {
-                initialized = true
-                connectionState = ConnectionState.INITIALIZED
-                mainHandler.removeCallbacks(callbackPump)
-                mainHandler.post(callbackPump)
-            }
-            null
-        } catch (failure: LinkageError) {
-            Log.e(TAG, "Discord Social SDK native initialization failed.", failure)
-            failure.toUserFailure()
-        } catch (failure: RuntimeException) {
-            Log.e(TAG, "Discord Social SDK initialization failed.", failure)
-            failure.toUserFailure()
-        }
-    }
 
     private fun isDiscordRpcServiceAvailable(activity: Activity): Boolean {
         val intent = Intent(RPC_SERVICE_ACTION).setPackage("com.discord")
