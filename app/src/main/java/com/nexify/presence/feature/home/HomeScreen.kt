@@ -62,8 +62,9 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            horizontal = PresenceSpacing.xl,
+            start = PresenceSpacing.xl,
             top = PresenceSpacing.md,
+            end = PresenceSpacing.xl,
             bottom = PresenceSpacing.xl,
         ),
         verticalArrangement = Arrangement.spacedBy(PresenceSpacing.lg),
