@@ -175,15 +175,34 @@ object DiscordSocialSdkBridge {
         finishOperation(operationId, result)
     }
 
-    private fun initialize(activity: Activity): String? {
-        return try {
-            DiscordSocialSdkInit.setEngineActivity(activity)
-            System.loadLibrary("nexify_presence")
-            if (!nativeClientCreated) {
-                val error = nativeInitialize(BuildConfig.DISCORD_CLIENT_ID)
-                if (error != null) return error
-                nativeClientCreated = true
-            }
+    
+private fun initialize(activity: Activity): String? {
+    return try {
+        DiscordSocialSdkInit.setEngineActivity(activity)
+        System.loadLibrary("nexify_presence")
+        if (!nativeClientCreated) {
+            val error = nativeInitialize(BuildConfig.DISCORD_CLIENT_ID)
+            if (error != null) return error
+            nativeClientCreated = true
+        }
+        if (!initialized) {
+            initialized = true
+            connectionState = ConnectionState.INITIALIZED
+            mainHandler.removeCallbacks(callbackPump)
+            mainHandler.post(callbackPump)
+        }
+        null
+    } catch (failure: LinkageError) {
+        Log.e(TAG, "Discord Social SDK native initialization failed.", failure)
+        failure.message?.take(240)?.takeIf(String::isNotBlank)
+            ?: "Discord Social SDK native initialization failed."
+    } catch (failure: RuntimeException) {
+        Log.e(TAG, "Discord Social SDK initialization failed.", failure)
+        failure.message?.take(240)?.takeIf(String::isNotBlank)
+            ?: "Discord Social SDK initialization failed."
+    }
+}
+
             if (!initialized) {
                 initialized = true
                 connectionState = ConnectionState.INITIALIZED
