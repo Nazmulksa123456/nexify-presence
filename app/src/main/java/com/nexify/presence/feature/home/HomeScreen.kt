@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,10 +24,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.nexify.presence.data.demo.demoProfile
-import com.nexify.presence.data.demo.demoActivity
-import com.nexify.presence.ui.components.ActivityPreviewCard
+import com.nexify.presence.data.model.ActivityConfiguration
+import com.nexify.presence.feature.create.ActivityPreview
 import com.nexify.presence.ui.components.ConnectionStatusCard
-import com.nexify.presence.ui.components.DemoBadge
+import com.nexify.presence.ui.components.NexifyCard
+import com.nexify.presence.ui.components.NexifyPrimaryButton
 import com.nexify.presence.ui.components.NexifyWordmark
 import com.nexify.presence.ui.components.ProfileAvatar
 import com.nexify.presence.ui.components.SectionEyebrow
@@ -36,49 +36,56 @@ import com.nexify.presence.ui.theme.PresenceColors
 import com.nexify.presence.ui.theme.PresenceSpacing
 
 @Composable
-fun HomeScreen() {
-    Scaffold(
-        containerColor = PresenceColors.background,
-        contentColor = PresenceColors.textPrimary,
-    ) { contentPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding),
-            contentPadding = PaddingValues(
-                start = PresenceSpacing.xl,
-                top = PresenceSpacing.md,
-                end = PresenceSpacing.xl,
-                bottom = 36.dp,
-            ),
-            verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xl),
-        ) {
-            item {
-                Header()
-            }
-            item {
-                WelcomeBlock()
-            }
-            item {
-                ProfileCard()
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionEyebrow("Connection")
-                    ConnectionStatusCard()
-                }
-            }
-            item {
-                ActivityPreviewCard(
-                    name = demoActivity.name,
-                    details = demoActivity.details,
-                    state = demoActivity.state,
+fun HomeScreen(
+    latestActivity: ActivityConfiguration?,
+    compactLayout: Boolean,
+    onCreateActivity: () -> Unit,
+) {
+    val sectionGap = if (compactLayout) PresenceSpacing.lg else PresenceSpacing.xl
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = PresenceSpacing.xl,
+            top = PresenceSpacing.md,
+            end = PresenceSpacing.xl,
+            bottom = PresenceSpacing.xl,
+        ),
+        verticalArrangement = Arrangement.spacedBy(sectionGap),
+    ) {
+        item { Header() }
+        item { WelcomeBlock() }
+        item { ProfileCard() }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
+                SectionEyebrow("Discord connection")
+                ConnectionStatusCard()
+                Text(
+                    text = "Not connected · this app does not collect Discord credentials.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PresenceColors.textMuted,
                 )
             }
-            item {
-                FooterNote()
+        }
+        item {
+            ActivityPreview(
+                configuration = latestActivity,
+                useCompactLayout = compactLayout,
+            )
+        }
+        item {
+            NexifyCard {
+                SectionEyebrow("Make it yours")
+                Spacer(Modifier.height(PresenceSpacing.sm))
+                Text(
+                    text = "Build a local activity profile and keep your favorite setups as presets.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PresenceColors.textSecondary,
+                )
+                Spacer(Modifier.height(PresenceSpacing.lg))
+                NexifyPrimaryButton("Create an activity", onCreateActivity)
             }
         }
+        item { PrivacyNote() }
     }
 }
 
@@ -89,16 +96,14 @@ private fun Header() {
             .fillMaxWidth()
             .padding(vertical = PresenceSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         NexifyWordmark()
-        DemoBadge()
     }
 }
 
 @Composable
 private fun WelcomeBlock() {
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xs)) {
         Text(
             text = "Your presence,",
             style = MaterialTheme.typography.displaySmall,
@@ -111,7 +116,7 @@ private fun WelcomeBlock() {
         )
         Text(
             text = "A little space to make your status feel like you.",
-            modifier = Modifier.padding(top = 3.dp),
+            modifier = Modifier.padding(top = PresenceSpacing.xs),
             style = MaterialTheme.typography.bodyLarge,
             color = PresenceColors.textSecondary,
         )
@@ -130,29 +135,28 @@ private fun ProfileCard() {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(116.dp)
+                    .height(160.dp)
                     .background(
                         Brush.linearGradient(
                             listOf(
-                                purpleGradientStart,
-                                purpleGradientMiddle,
+                                androidx.compose.ui.graphics.Color(0xFF5132A6),
+                                androidx.compose.ui.graphics.Color(0xFF32235F),
                                 PresenceColors.surfaceHighlight,
                             ),
                         ),
                     ),
             ) {
-                Box(
+                SectionEyebrow(
+                    text = "PROFILE PREVIEW",
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 18.dp, end = 18.dp),
-                ) {
-                    SectionEyebrow("PROFILE PREVIEW")
-                }
+                        .padding(top = PresenceSpacing.lg, end = PresenceSpacing.lg),
+                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = 20.dp)
-                        .clip(RoundedCornerShape(22.dp))
+                        .padding(start = PresenceSpacing.lg)
+                        .clip(RoundedCornerShape(24.dp))
                         .background(PresenceColors.surface)
                         .padding(4.dp),
                 ) {
@@ -160,8 +164,13 @@ private fun ProfileCard() {
                 }
             }
             Column(
-                modifier = Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 19.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(
+                    start = PresenceSpacing.lg,
+                    top = 54.dp,
+                    end = PresenceSpacing.lg,
+                    bottom = PresenceSpacing.lg,
+                ),
+                verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xs),
             ) {
                 Text(
                     text = demoProfile.displayName,
@@ -177,18 +186,18 @@ private fun ProfileCard() {
                 )
                 Text(
                     text = demoProfile.about,
-                    modifier = Modifier.padding(top = 5.dp),
+                    modifier = Modifier.padding(top = PresenceSpacing.xs),
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textSecondary,
                 )
-                Spacer(modifier = Modifier.height(9.dp))
+                Spacer(modifier = Modifier.height(PresenceSpacing.sm))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .background(PresenceColors.surfaceRaised)
-                        .padding(horizontal = 11.dp, vertical = 8.dp),
+                        .padding(horizontal = PresenceSpacing.md, vertical = PresenceSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(PresenceSpacing.sm),
                 ) {
                     Text(
                         text = "USER ID",
@@ -200,7 +209,7 @@ private fun ProfileCard() {
                         style = MaterialTheme.typography.bodyMedium,
                         color = PresenceColors.textSecondary,
                         maxLines = 1,
-                        overflow = TextOverflow.Clip,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -209,28 +218,11 @@ private fun ProfileCard() {
 }
 
 @Composable
-private fun FooterNote() {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(PresenceColors.surface.copy(alpha = 0.76f))
-            .padding(14.dp),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Text(
-            text = "i",
-            style = MaterialTheme.typography.titleMedium,
-            color = PresenceColors.purpleLight,
-        )
-        Text(
-            text = "This is a visual preview with sample profile details. Discord connection and live activity are not available yet.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = PresenceColors.textSecondary,
-        )
-    }
+private fun PrivacyNote() {
+    Text(
+        text = "Profile and activity previews are stored on this device only. Nothing here is connected to or published to Discord.",
+        modifier = Modifier.padding(horizontal = PresenceSpacing.xs),
+        style = MaterialTheme.typography.bodyMedium,
+        color = PresenceColors.textMuted,
+    )
 }
-
-private val purpleGradientStart = androidx.compose.ui.graphics.Color(0xFF5132A6)
-private val purpleGradientMiddle = androidx.compose.ui.graphics.Color(0xFF32235F)

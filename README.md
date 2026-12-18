@@ -1,52 +1,52 @@
 # Nexify Presence
 
-Nexify Presence is a premium Android companion app concept for preparing and managing Discord Rich Presence. It is built with Kotlin and Jetpack Compose, with an original dark-purple visual identity.
+Nexify Presence is a premium Android companion for composing and saving Discord-style activity configurations. It uses Kotlin, Jetpack Compose, Material 3, and an original near-black and violet visual system.
 
-> **Project status:** Phase 1 — Android foundation and demo dashboard. The profile and activity shown in the app are sample data only. Discord connection and publishing are not implemented.
+## Features
 
-## What is here
+- Four persistent destinations: Home, Create, Presets, and Settings.
+- Responsive profile preview and locally rendered activity preview.
+- Searchable, categorized sample catalogs for PC, PlayStation 4/5, and Xbox One/Series.
+- Manual game selection, custom activities, and user-added games with optional image URL metadata.
+- Editable activity name, details, state, platform label, image keys/URLs and hover text, Unix timestamps, and up to two validated buttons.
+- Local activity/preset create, edit, duplicate, delete, and persistence across app restarts.
+- A persistent compact-layout preference.
+- No extra Android permissions, Discord passwords, or user tokens.
 
-- A native Android app using Kotlin, Jetpack Compose, and Material 3.
-- A feature-oriented structure with shared design-system components.
-- A responsive, dark home dashboard with a demo profile and activity preview.
-- An explicit disconnected state; the app does not collect Discord credentials or tokens.
+Catalog covers are original gradient monograms, not game artwork. A custom image URL can be stored with a custom game; the app currently does not fetch remote images.
 
 ## Project structure
 
 ```text
-app/
-  src/main/
-    java/com/nexify/presence/
-      data/demo/          # Clearly identified sample content
-      feature/home/       # Home dashboard
-      ui/components/      # Reusable Nexify UI building blocks
-      ui/theme/           # Palette, typography, spacing, and theme
-      MainActivity.kt
-    res/                  # Android app resources
-.github/
-  copilot-instructions.md # Project conventions for Copilot
+app/src/main/java/com/nexify/presence/
+  data/catalog/       # Expandable sample game and starter-preset catalog
+  data/local/         # SharedPreferences persistence
+  data/model/         # Activity and game models
+  feature/create/     # Game selection, custom activity, editor, local preview
+  feature/home/       # Profile and activity dashboard
+  feature/presets/    # Starter and user-saved preset management
+  feature/settings/   # Appearance, app, privacy, integration information
+  ui/components/      # Shared Nexify components and navigation glyphs
+  ui/theme/           # Palette, typography, spacing, Material 3 theme
+  MainActivity.kt     # App shell and bottom navigation state
 ```
 
 ## Build
 
-Open the repository in Android Studio and allow Gradle sync to finish. Use JDK 17 or newer and Android SDK Platform 35.
+Use Android Studio with JDK 17 and Android SDK Platform 35, or run:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-## Discord integration research
+The manually triggered [Build debug APK workflow](.github/workflows/build-apk.yml) also builds and uploads `app-debug.apk` as a GitHub Actions artifact.
 
-Discord's official [Social SDK mobile guide](https://discord.com/developers/docs/discord-social-sdk/core-concepts/mobile) documents Android 7.0+ support. Its [platform compatibility](https://discord.com/developers/docs/discord-social-sdk/core-concepts/platform-compatibility) and [getting-started guides](https://discord.com/developers/docs/discord-social-sdk/getting-started) list standalone C++20, Unity, and Unreal integrations—not a native Kotlin SDK.
+## Discord integration status
 
-The official [Rich Presence guide](https://discord.com/developers/docs/discord-social-sdk/development-guides/setting-rich-presence) says Android Rich Presence without authentication is supported from Social SDK 1.10 when the Discord app is installed and signed in. The legacy [Game SDK](https://discord.com/developers/docs/developer-tools/game-sdk) is archived. This project will not use desktop RPC assumptions, self-bots, user tokens, or undocumented APIs. Selecting a supported SDK integration for a standalone Android companion app remains a separate engineering decision before implementing a connection.
+The app currently provides **local previews and local saved configurations only**. Selecting a PC, PlayStation, or Xbox game is manual; there is no console or PC game detection, account connection, or live publishing.
 
-## Current limitations
+Discord's official [Social SDK mobile documentation](https://discord.com/developers/docs/discord-social-sdk/core-concepts/mobile) lists Android support through standalone C++20, Unity, or Unreal integrations, rather than a native Kotlin SDK. Discord's [Rich Presence guide](https://discord.com/developers/docs/discord-social-sdk/development-guides/setting-rich-presence) documents Android RPC support from Social SDK 1.10 when the Discord app is installed and signed in. This app does not contain that SDK or a native bridge, so it does not claim to connect or publish. No self-bots, user tokens, desktop-RPC assumptions, or undocumented APIs are used.
 
-- Demo data is local, static, and visibly labeled as demo content.
-- There is no Discord connection, account profile lookup, activity publishing, or persistence yet.
-- No Discord credentials or tokens are requested or stored.
+## Kizzy inspiration
 
-## Next phase
-
-Evaluate the official Android Social SDK distribution and its supported app-to-client integration model, then choose a viable connection design before adding any live Discord functionality.
+[Kizzy](https://github.com/dead8309/Kizzy) was reviewed for its feature-oriented organization and separation of navigation, custom activity, console selection, and settings. Nexify uses its own branding, screen design, components, and placeholder artwork.
