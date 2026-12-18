@@ -1,5 +1,6 @@
 package com.nexify.presence.feature.home
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,9 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,15 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.nexify.presence.data.model.ActivityConfiguration
 import com.nexify.presence.data.model.DiscordProfile
-import com.nexify.presence.feature.create.ActivityPreview
-import com.nexify.presence.ui.components.ConnectionStatusCard
 import com.nexify.presence.ui.components.DiscordRemoteImage
 import com.nexify.presence.ui.components.NexifyCard
 import com.nexify.presence.ui.components.NexifyPrimaryButton
@@ -54,34 +47,35 @@ import com.nexify.presence.ui.theme.PresenceSpacing
 
 @Composable
 fun HomeScreen(
-    latestActivity: ActivityConfiguration?,
     profile: DiscordProfile?,
     localBio: String,
     accountAuthorized: Boolean,
     profileLoading: Boolean,
     profileError: String?,
-    compactLayout: Boolean,
     discordClientConfigured: Boolean,
-    detectedApplication: String?,
     onConnectDiscord: () -> Unit,
     onRefreshProfile: () -> Unit,
     onDisconnectDiscord: () -> Unit,
     onUpdateLocalBio: (String) -> Unit,
     onCreateActivity: () -> Unit,
 ) {
-    val sectionGap = if (compactLayout) PresenceSpacing.lg else PresenceSpacing.xl
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = PresenceSpacing.xl,
+            horizontal = PresenceSpacing.xl,
             top = PresenceSpacing.md,
-            end = PresenceSpacing.xl,
             bottom = PresenceSpacing.xl,
         ),
-        verticalArrangement = Arrangement.spacedBy(sectionGap),
+        verticalArrangement = Arrangement.spacedBy(PresenceSpacing.lg),
     ) {
-        item { Header() }
-        item { WelcomeBlock() }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = PresenceSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                NexifyWordmark()
+            }
+        }
         item {
             ProfileCard(
                 profile = profile,
@@ -97,77 +91,40 @@ fun HomeScreen(
             )
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
-                SectionEyebrow("Discord connection")
-                ConnectionStatusCard(connected = accountAuthorized)
-                Text(
-                    text = if (accountAuthorized) {
-                        "Discord account authorization is stored securely on this device."
-                    } else {
-                        "Profile and activity previews remain local until you connect an account."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PresenceColors.textMuted,
-                )
-            }
-        }
-        if (!detectedApplication.isNullOrBlank()) {
-            item {
-                NexifyCard {
-                    SectionEyebrow("LOCAL APP DETECTION")
-                    Spacer(Modifier.height(PresenceSpacing.xs))
-                    Text(
-                        detectedApplication,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = PresenceColors.textPrimary,
-                    )
-                    Text(
-                        "Detected from your selected Android apps · this is not published to Discord.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PresenceColors.textSecondary,
-                    )
-                }
-            }
-        }
-        item { ActivityPreview(configuration = latestActivity, useCompactLayout = compactLayout) }
-        item {
             NexifyCard {
-                SectionEyebrow("Make it yours")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SectionEyebrow("CURRENT ACTIVITY")
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = PresenceColors.surfaceHighlight,
+                    ) {
+                        Text(
+                            "NOT LIVE",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PresenceColors.textMuted,
+                        )
+                    }
+                }
                 Spacer(Modifier.height(PresenceSpacing.sm))
                 Text(
-                    "Build a local activity profile and keep your favorite setups as presets.",
+                    "No Nexify activity is running",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PresenceColors.textPrimary,
+                )
+                Text(
+                    "Create and save an activity. Publishing requires Discord's official Android SDK.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textSecondary,
                 )
-                Spacer(Modifier.height(PresenceSpacing.lg))
-                NexifyPrimaryButton("Create an activity", onCreateActivity)
+                Spacer(Modifier.height(PresenceSpacing.md))
+                NexifyPrimaryButton("Create activity", onCreateActivity)
             }
         }
-        item { PrivacyNote() }
-    }
-}
-
-@Composable
-private fun Header() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = PresenceSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NexifyWordmark()
-    }
-}
-
-@Composable
-private fun WelcomeBlock() {
-    Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xs)) {
-        Text("Your presence,", style = MaterialTheme.typography.displaySmall, color = PresenceColors.textPrimary)
-        Text("your way.", style = MaterialTheme.typography.displaySmall, color = PresenceColors.purpleLight)
-        Text(
-            "A little space to make your status feel like you.",
-            modifier = Modifier.padding(top = PresenceSpacing.xs),
-            style = MaterialTheme.typography.bodyLarge,
-            color = PresenceColors.textSecondary,
-        )
     }
 }
 
@@ -190,16 +147,16 @@ private fun ProfileCard(
     if (showBioEditor) {
         AlertDialog(
             onDismissRequest = { showBioEditor = false },
-            title = { Text("Local profile note") },
+            title = { Text("Edit profile note") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
                     Text(
-                        "Discord's official current-user endpoint does not include a bio. This optional note stays on your device.",
+                        "This note is private to Nexify; Discord does not provide a bio in its profile endpoint.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = PresenceColors.textSecondary,
                     )
                     NexifyTextField(
-                        label = "Your local bio",
+                        label = "Local bio",
                         value = bioDraft,
                         onValueChange = { bioDraft = it },
                         singleLine = false,
@@ -212,7 +169,7 @@ private fun ProfileCard(
                         onUpdateLocalBio(bioDraft)
                         showBioEditor = false
                     },
-                ) { Text("Save note") }
+                ) { Text("Save") }
             },
             dismissButton = { TextButton(onClick = { showBioEditor = false }) { Text("Cancel") } },
             containerColor = PresenceColors.surfaceRaised,
@@ -225,37 +182,31 @@ private fun ProfileCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         color = PresenceColors.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, PresenceColors.outline),
+        border = BorderStroke(1.dp, PresenceColors.outline),
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp)
+                    .height(164.dp)
                     .background(
                         Brush.linearGradient(
                             listOf(
                                 profile?.accentColor?.let { Color(0xFF000000 or it.toLong()) }
-                                    ?: Color(0xFF5132A6),
-                                Color(0xFF32235F),
+                                    ?: Color(0xFF6446C5),
+                                Color(0xFF30205F),
                                 PresenceColors.surfaceHighlight,
                             ),
                         ),
                     ),
             ) {
-                if (accountAuthorized && profile?.bannerUrl != null) {
+                if (profile?.bannerUrl != null) {
                     DiscordRemoteImage(
                         imageUrl = profile.bannerUrl,
                         contentDescription = "Discord profile banner",
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
-                SectionEyebrow(
-                    text = if (accountAuthorized) "DISCORD PROFILE" else "PROFILE PREVIEW",
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = PresenceSpacing.lg, end = PresenceSpacing.lg),
-                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -264,130 +215,110 @@ private fun ProfileCard(
                         .background(PresenceColors.surface)
                         .padding(4.dp),
                 ) {
-                    if (accountAuthorized && profile != null) {
+                    if (profile != null) {
                         DiscordRemoteImage(
                             imageUrl = profile.avatarUrl,
                             contentDescription = "Discord avatar",
-                            modifier = Modifier.size(80.dp),
+                            modifier = Modifier.size(82.dp),
                             fallbackText = profile.displayName,
                             circular = true,
                         )
                     } else {
-                        ProfileAvatar(monogram = if (accountAuthorized) "D" else "?", large = true)
+                        ProfileAvatar(monogram = "?", large = true)
                     }
                 }
             }
             Column(
                 modifier = Modifier.padding(
                     start = PresenceSpacing.lg,
-                    top = 56.dp,
+                    top = 54.dp,
                     end = PresenceSpacing.lg,
-                    bottom = PresenceSpacing.lg,
+                    bottom = PresenceSpacing.md,
                 ),
                 verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xs),
             ) {
-                if (accountAuthorized && profile != null) {
-                    Text(
-                        profile.displayName,
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = PresenceColors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (profile != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            profile.displayName,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = PresenceColors.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        ConnectionBadge(
+                            label = when {
+                                accountAuthorized -> "CONNECTED"
+                                profileLoading -> "CHECKING"
+                                else -> "NOT VERIFIED"
+                            },
+                            connected = accountAuthorized,
+                        )
+                    }
                     Text(
                         "@${profile.username}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = PresenceColors.purpleLight,
                     )
-                    Spacer(Modifier.height(PresenceSpacing.sm))
+                    Spacer(Modifier.height(PresenceSpacing.xs))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            "USER ID",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PresenceColors.textMuted,
-                        )
-                        Text(
-                            profile.id,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PresenceColors.textSecondary,
-                        )
+                        Text("DISCORD ID", style = MaterialTheme.typography.labelSmall, color = PresenceColors.textMuted)
+                        Text(profile.id, style = MaterialTheme.typography.bodySmall, color = PresenceColors.textSecondary)
                     }
-                } else if (accountAuthorized) {
-                    Text(
-                        if (profileLoading) "Loading your Discord profile…" else "Discord account authorized",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = PresenceColors.textPrimary,
-                    )
-                    Text(
-                        "Your profile details are not available yet. Retry to fetch them from Discord.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PresenceColors.textSecondary,
-                    )
-                } else {
-                    Text(
-                        if (profileLoading) "Loading your Discord profile…" else "Your Discord profile",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = PresenceColors.textPrimary,
-                    )
-                    Text(
-                        "Connect securely to show your real avatar, username and profile details.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PresenceColors.textSecondary,
-                    )
-                }
-                Spacer(Modifier.height(PresenceSpacing.xs))
-                Text("LOCAL BIO", style = MaterialTheme.typography.labelSmall, color = PresenceColors.textMuted)
-                Text(
-                    localBio.ifBlank { "Add an optional note visible only in this app." },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = PresenceColors.textSecondary,
-                )
-                OutlinedButton(onClick = { showBioEditor = true }) {
-                    Text(if (localBio.isBlank()) "Add local bio" else "Edit local bio")
-                }
-
-                if (profileLoading) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Text("Refreshing profile…", style = MaterialTheme.typography.bodyMedium, color = PresenceColors.textSecondary)
-                    }
-                }
-                profileError?.let { error ->
-                    Text(error, style = MaterialTheme.typography.bodyMedium, color = PresenceColors.purpleLight)
-                    if (accountAuthorized) {
-                        OutlinedButton(onClick = onRefreshProfile) { Text("Retry profile refresh") }
-                    }
-                }
-                Spacer(Modifier.height(PresenceSpacing.sm))
-                if (accountAuthorized) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
-                        IconButton(
-                            onClick = onRefreshProfile,
-                            enabled = !profileLoading,
-                            modifier = Modifier.size(48.dp).semantics {
-                                contentDescription = "Refresh Discord profile"
-                            },
-                        ) {
-                            RefreshGlyph()
+                    Spacer(Modifier.height(PresenceSpacing.xs))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (accountAuthorized) {
+                            TextButton(onClick = { showBioEditor = true }) { Text("Edit profile") }
                         }
-                        TextButton(onClick = onDisconnectDiscord) { Text("Disconnect") }
+                        TextButton(onClick = onRefreshProfile, enabled = !profileLoading) {
+                            Text(if (profileLoading) "Checking…" else "Refresh")
+                        }
+                        if (profile != null) {
+                            TextButton(onClick = onDisconnectDiscord) { Text("Disconnect") }
+                        }
                     }
                 } else {
-                    NexifyPrimaryButton(
-                        text = if (profileLoading) "Connecting…" else "Continue with Discord",
-                        onClick = onConnectDiscord,
+                    Text(
+                        "Discord profile",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = PresenceColors.textPrimary,
                     )
-                    if (!discordClientConfigured) {
-                        Text(
-                            "Discord OAuth needs a Client ID configured for this build; no ID or secret is bundled.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PresenceColors.textMuted,
+                    Text(
+                        if (profileLoading) "Checking your saved account…" else "Connect to show your profile.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PresenceColors.textSecondary,
+                    )
+                    if (profileLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        NexifyPrimaryButton(
+                            text = "Connect Discord",
+                            onClick = onConnectDiscord,
                         )
+                        if (!discordClientConfigured) {
+                            Text(
+                                "Discord sign-in is unavailable in this build.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PresenceColors.textMuted,
+                            )
+                        }
                     }
+                }
+                profileError?.let { message ->
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = PresenceColors.purpleLight)
                 }
             }
         }
@@ -395,49 +326,25 @@ private fun ProfileCard(
 }
 
 @Composable
-private fun RefreshGlyph() {
-    androidx.compose.foundation.Canvas(Modifier.size(22.dp)) {
-        val stroke = 2.dp.toPx()
-        val arc = androidx.compose.ui.geometry.Rect(
-            left = size.width * 0.18f,
-            top = size.height * 0.18f,
-            right = size.width * 0.82f,
-            bottom = size.height * 0.82f,
+private fun ConnectionBadge(label: String, connected: Boolean) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(PresenceColors.surfaceHighlight)
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(
+            Modifier
+                .size(6.dp)
+                .clip(CircleShape)
+                .background(if (connected) PresenceColors.accentGreen else PresenceColors.textMuted),
         )
-        drawArc(
-            color = PresenceColors.purpleLight,
-            startAngle = 45f,
-            sweepAngle = 275f,
-            useCenter = false,
-            topLeft = androidx.compose.ui.geometry.Offset(arc.left, arc.top),
-            size = androidx.compose.ui.geometry.Size(arc.width, arc.height),
-            style = androidx.compose.ui.graphics.drawscope.Stroke(
-                stroke,
-                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            ),
-        )
-        val arrow = androidx.compose.ui.graphics.Path().apply {
-            moveTo(size.width * 0.72f, size.height * 0.1f)
-            lineTo(size.width * 0.88f, size.height * 0.28f)
-            lineTo(size.width * 0.64f, size.height * 0.3f)
-        }
-        drawPath(
-            arrow,
-            PresenceColors.purpleLight,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(
-                stroke,
-                cap = androidx.compose.ui.graphics.StrokeCap.Round,
-            ),
+        Text(
+            label,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (connected) PresenceColors.accentGreen else PresenceColors.textMuted,
         )
     }
-}
-
-@Composable
-private fun PrivacyNote() {
-    Text(
-        "Discord profile data is fetched from the official API and cached locally. Any bio shown here is a separate local note.",
-        modifier = Modifier.padding(horizontal = PresenceSpacing.xs),
-        style = MaterialTheme.typography.bodyMedium,
-        color = PresenceColors.textMuted,
-    )
 }

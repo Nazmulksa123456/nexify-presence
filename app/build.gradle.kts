@@ -4,7 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val discordClientId = providers.gradleProperty("DISCORD_CLIENT_ID").orElse("").get()
+val discordClientId = providers.gradleProperty("DISCORD_CLIENT_ID")
+    .orElse("1583562460185759960")
+    .get()
 require(discordClientId.isBlank() || discordClientId.all(Char::isDigit)) {
     "DISCORD_CLIENT_ID must be the numeric client ID from the Discord Developer Portal."
 }

@@ -1,88 +1,73 @@
 # Nexify Presence
 
-Nexify Presence is an Android companion for composing local Discord-style activity configurations, viewing an authorized Discord profile, and optionally detecting media or selected Android apps. It uses Kotlin, Jetpack Compose, Material 3, and original near-black and violet branding.
+Nexify Presence is a Kotlin and Jetpack Compose Android companion for Discord profile viewing, local activity creation, saved presets, and optional Android media/app detection. It uses original near-black and violet branding.
 
-## Features
+## What works
 
-- Home, Create, Presets, and Settings destinations.
-- Optional Discord OAuth2 sign-in using the official browser authorization flow, `identify` scope, state validation, and PKCE S256.
-- Real profile fields from the official `GET /api/v10/users/@me` endpoint: username, display name, user ID, avatar, banner, and accent color when available.
-- An optional local bio note, kept separate from Discord profile data because the documented current-user object does not expose a bio.
-- Notification access for active media-session title, artist, and playback state.
-- Optional Usage Access monitoring for only the Android apps selected by the user. Background monitoring is user-started, uses an ongoing notification with a Stop action, and stops if required access is revoked.
-- Searchable manual catalogs for PC, PlayStation 4/5, and Xbox One/Series games. Console detection is not possible through this Android app.
-- Local activities and presets with edit, duplicate, delete, and restart-safe persistence.
-- Custom game images selected with Android's document picker; Nexify stores access only to the chosen image.
-- No Discord password collection, self-bots, Discord user tokens, broad installed-app permission, or undocumented endpoints.
+- Four destinations: Home, Create, Presets, and Settings.
+- Discord profile login using the official OAuth2 authorization-code flow, PKCE S256, and the `identify` scope. The app fetches profile data from `GET https://discord.com/api/v10/users/@me`; it never asks for a password or embeds a client secret.
+- Tokens are encrypted with AES-GCM using an Android Keystore key. The Home profile uses real fetched data only; cached data is labelled unverified until the profile request succeeds.
+- An optional local bio note. Discord's documented current-user response does not provide a bio.
+- Local activity editor/preview and persistent presets; editing and catalog selection do not publish activities.
+- Searchable manual PC, PlayStation, Xbox and custom game catalogs. Console titles are never auto-detected.
+- Optional media notification access, selected Android app detection through Usage Access, and user-started background monitoring with a visible Stop notification.
+- Compact, skippable onboarding; optional permissions are never silently enabled.
 
-Catalog covers use original gradient monograms rather than game artwork. Rich Presence previews and configurations are local; this app does not publish an activity to Discord.
+## Discord Application setup
 
-## Discord OAuth setup
+The public Application ID supplied for this project is `1583562460185759960`. It is configured as the default `DISCORD_CLIENT_ID` for debug and Actions builds; you may override it with a Gradle property. The ID is not a secret.
 
-OAuth is disabled until a project owner supplies the Discord application's **Client ID**. The ID is a public identifier, not a client secret; do not add a client secret to the APK or repository.
-
-1. Create/configure an application in the [Discord Developer Portal](https://discord.com/developers/applications).
-2. Register this redirect URI in its OAuth2 redirect list, replacing the placeholder with the exact Client ID:
-
-   ```text
-   discord-<YOUR_CLIENT_ID>:/authorize/callback
-   ```
-
-3. Build with the same ID:
-
-   ```bash
-   ./gradlew assembleDebug -PDISCORD_CLIENT_ID=<YOUR_CLIENT_ID>
-   ```
-
-   Alternatively, add `DISCORD_CLIENT_ID=<YOUR_CLIENT_ID>` to your local Gradle user properties. Do not commit credentials or secrets.
-
-Nexify requests only the `identify` scope. It opens Discord in the system browser, uses an authorization code with PKCE S256, validates the OAuth state and issuer, and requests the profile from the documented API. Access and refresh tokens are encrypted with an AES-GCM key held by Android Keystore. Disconnect removes the local tokens, key, cached profile, and local bio; revoke the separate authorization in Discord's **Authorized Apps** page if desired. OAuth/profile access is not Rich Presence publishing.
-
-## Permission center and privacy
-
-Onboarding is optional and can be skipped. Permissions are granted only after the user chooses the related feature:
-
-- **Notification access:** reads active media-session metadata; Nexify does not read arbitrary notification contents.
-- **Usage Access:** checks which selected, launcher-visible Android app is active. It cannot detect PC, PlayStation, or Xbox games.
-- **Notifications:** requested on Android 13+ only when starting the visible background monitor.
-- **Background operation:** explicitly started by the user, accompanied by a persistent notification and Stop action. No battery-optimization exemption, overlay, or wake lock is requested.
-- **Images:** Android's document picker grants access to the individual selected image; no broad storage permission is requested.
-
-Profile and activity data, selected app names, and media metadata are kept in app-private local storage. Discord profile fields are fetched only after OAuth. The local bio is not sent to Discord.
-
-## Architecture
+Register the following exact URI in the Discord Developer Portal OAuth2 redirect list:
 
 ```text
-app/src/main/java/com/nexify/presence/
-  data/catalog/       # Expandable game and starter-preset catalogs
-  data/discord/       # Official OAuth2, token refresh, and profile retrieval
-  data/local/         # Encrypted OAuth credentials and local persistence
-  data/model/         # Activity, profile, and game models
-  data/permission/    # Permission checks, media listener, app monitor
-  feature/create/     # Game selection, activity editor, local preview
-  feature/home/       # Profile and activity dashboard
-  feature/onboarding/ # Optional first-run setup
-  feature/permissions/# Permission center
-  feature/presets/    # Starter and user-saved preset management
-  feature/settings/   # Account, privacy, permissions, and app information
-  ui/components/      # Shared Nexify components
-  ui/theme/           # Palette, typography, spacing, Material 3 theme
+discord-1583562460185759960:/authorize/callback
 ```
+
+Nexify requests only `identify` and uses PKCE. The OAuth flow opens Discord's official authorization page, validates its redirect and state, and retrieves the profile through the documented API. Disconnect clears local tokens, the Keystore key, cached profile and local bio; any remaining authorization can be revoked in Discord's Authorized Apps settings. OAuth profile login is independent of Rich Presence.
+
+## Rich Presence: not yet publishable
+
+Discord's official [mobile SDK guide](https://discord.com/developers/docs/discord-social-sdk/core-concepts/mobile) supports Android. Its [Rich Presence guide](https://github.com/discord/discord-api-docs/blob/main/developers/discord-social-sdk/development-guides/setting-rich-presence.mdx) documents unauthenticated Android RPC from Social SDK 1.10+, requiring the Discord Android app to be installed and signed in and a valid Application ID.
+
+The documented standalone Android integration requires the official `discord_partner_sdk.aar`, Prefab, CMake/Android NDK, and C++20/JNI integration. Discord distributes that AAR from the authenticated Social SDK Downloads section of the Developer Portal; the package and its applicable distribution terms were not present in this repository or supplied for this change. Therefore Nexify does **not** call `UpdateRichPresence`, show a live state, or offer non-working Start/Stop buttons. The Home screen explicitly reports that nothing is running. To complete publishing, the project owner must provide the official Android AAR and confirm its applicable SDK terms; then the native bridge and callback-confirmed start/update/stop flow can be implemented and tested against Discord for Android. Never substitute desktop RPC, private APIs, or self-bots.
+
+## Permissions and privacy
+
+- Notification access reads active media-session metadata only.
+- Usage Access checks selected launcher-visible Android apps only; it cannot detect what is running on PC or consoles.
+- Android 13+ notification permission is requested only when the user starts background monitoring.
+- Background monitoring is user-started, runs with a persistent notification and Stop action, and is unrelated to Discord publishing.
+- Android's document picker is used for individual images; no broad package, storage, overlay, accessibility, microphone, contacts, SMS, or battery-exemption permission is requested.
+
+Activity and preset data, profile cache, selected app names and media metadata are kept in app-private storage. No tokens or profile details are logged.
 
 ## Build
 
-Use JDK 17 and Android SDK Platform 35, then run:
+Use JDK 17 and Android SDK Platform 35:
 
 ```bash
 ./gradlew assembleDebug
 ```
 
-The manually triggered [Build debug APK workflow](.github/workflows/build-apk.yml) builds and uploads `app-debug.apk` as a GitHub Actions artifact. To enable OAuth in an Actions build, add the public `DISCORD_CLIENT_ID` as a repository Actions variable and register its matching redirect URI in the Developer Portal. Never use a client secret.
+The manual [Build debug APK workflow](.github/workflows/build-apk.yml) uploads the debug APK as an Actions artifact.
 
-## Rich Presence limitation
+## Project layout
 
-Discord's official [Social SDK mobile documentation](https://discord.com/developers/docs/discord-social-sdk/core-concepts/mobile) describes Android support through C++20, Unity, or Unreal integrations, rather than a native Kotlin SDK. Its [Rich Presence guide](https://discord.com/developers/docs/discord-social-sdk/development-guides/setting-rich-presence) documents Android support from Social SDK 1.10 under its stated requirements. This project does not include that SDK or a native bridge, so it makes no claim to publish Rich Presence. No self-bots, user tokens, desktop-RPC assumptions, or undocumented APIs are used.
+```text
+app/src/main/java/com/nexify/presence/
+  data/catalog/       # Expandable game and preset catalogs
+  data/discord/       # OAuth and profile API
+  data/local/         # Encrypted credentials and local persistence
+  data/model/         # Activity, profile, and game models
+  data/permission/    # Android permission checks and detection services
+  feature/create/     # Catalog, editor, and local preview
+  feature/home/       # Discord profile and activity status
+  feature/onboarding/ # Optional first-run setup
+  feature/permissions/# Permission center
+  feature/presets/    # Persistent local presets
+  feature/settings/   # Account, privacy, and app settings
+  ui/components/      # Shared UI components
+  ui/theme/           # Palette, typography, spacing, Material 3
+```
 
-## Design reference
-
-[Kizzy](https://github.com/dead8309/Kizzy) was reviewed for feature organization and permission onboarding. Nexify uses its own branding, screen design, components, and artwork.
+[Kizzy](https://github.com/dead8309/Kizzy) was consulted for feature organization only; Nexify's design and branding are original.

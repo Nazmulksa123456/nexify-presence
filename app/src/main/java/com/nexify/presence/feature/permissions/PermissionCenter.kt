@@ -49,6 +49,7 @@ fun PermissionCenter(
     onSelectApplications: () -> Unit,
     onSaveApplications: (Set<String>) -> Unit,
     onToggleBackgroundDetection: (Boolean) -> Unit,
+    compact: Boolean = false,
 ) {
     var showApplicationPicker by remember { mutableStateOf(false) }
     var selectedPackages by remember(installedApplications, selectedPackageNames) {
@@ -115,6 +116,58 @@ fun PermissionCenter(
             titleContentColor = PresenceColors.textPrimary,
             textContentColor = PresenceColors.textSecondary,
         )
+    }
+
+    if (compact) {
+        Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.sm)) {
+            CompactPermissionCard(
+                title = "Media Detection",
+                description = "Detect currently playing media.",
+                granted = notificationAccessGranted,
+                actionLabel = if (notificationAccessGranted) "Manage" else "Enable",
+                onAction = onNotificationAccess,
+            )
+            CompactPermissionCard(
+                title = "App Detection",
+                description = "Detect selected apps in use.",
+                granted = usageAccessGranted,
+                actionLabel = if (usageAccessGranted) "Choose apps · $selectedApplicationCount" else "Enable",
+                onAction = {
+                    if (usageAccessGranted) {
+                        onSelectApplications()
+                        showApplicationPicker = true
+                    } else {
+                        onUsageAccess()
+                    }
+                },
+            )
+            NexifyCard {
+                SectionEyebrow("BACKGROUND MONITORING")
+                Text(
+                    "Keep selected app detection active.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PresenceColors.textSecondary,
+                )
+                StatusLine("Monitoring", backgroundDetectionEnabled)
+                SettingSwitchRow(
+                    title = "Background monitoring",
+                    subtitle = if (backgroundDetectionEnabled) "Running with a visible notification." else "Optional · off by default.",
+                    checked = backgroundDetectionEnabled,
+                    onCheckedChange = onToggleBackgroundDetection,
+                )
+                if (!notificationsGranted) {
+                    Text(
+                        "Android may ask for notification access when you enable it.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PresenceColors.textMuted,
+                    )
+                }
+                if (message != null) {
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = PresenceColors.purpleLight)
+                }
+            }
+        }
+        return
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.md)) {
@@ -226,6 +279,43 @@ fun PermissionCenter(
                 style = MaterialTheme.typography.bodySmall,
                 color = PresenceColors.textMuted,
             )
+        }
+    }
+}
+
+@Composable
+private fun CompactPermissionCard(
+    title: String,
+    description: String,
+    granted: Boolean,
+    actionLabel: String,
+    onAction: () -> Unit,
+) {
+    NexifyCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = PresenceColors.textPrimary)
+                Text(description, style = MaterialTheme.typography.bodySmall, color = PresenceColors.textSecondary)
+            }
+            Text(
+                if (granted) "ON" else "OFF",
+                style = MaterialTheme.typography.labelSmall,
+                color = if (granted) PresenceColors.accentGreen else PresenceColors.textMuted,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(onClick = onAction) { Text(actionLabel) }
         }
     }
 }

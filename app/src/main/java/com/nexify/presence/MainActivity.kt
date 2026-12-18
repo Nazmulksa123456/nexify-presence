@@ -109,7 +109,8 @@ class MainActivity : ComponentActivity() {
         )
         currentProfile = discordRepository.cachedProfile()
         localBio = discordRepository.localBio()
-        accountAuthorized = discordRepository.hasCredentials()
+        accountAuthorized = false
+        profileLoading = discordRepository.hasCredentials()
         permissionSnapshot = readPermissionSnapshot()
         pendingRedirect = intent?.data
 
@@ -133,7 +134,7 @@ class MainActivity : ComponentActivity() {
             var compactLayout by remember { mutableStateOf(activityStore.loadCompactLayout()) }
             LaunchedEffect(Unit) {
                 if (pendingRedirect != null) processAuthorizationRedirect()
-                else if (accountAuthorized) refreshDiscordProfile()
+                else if (discordRepository.hasCredentials()) refreshDiscordProfile()
             }
 
             permissionExplanation?.let { explanation ->
@@ -267,15 +268,12 @@ class MainActivity : ComponentActivity() {
                     ) {
                         when (destination) {
                             Destination.HOME -> HomeScreen(
-                                latestActivity = configurations.lastOrNull(),
                                 profile = currentProfile,
                                 localBio = localBio,
                                 accountAuthorized = accountAuthorized,
                                 profileLoading = profileLoading,
                                 profileError = profileError ?: connectionMessage,
-                                compactLayout = compactLayout,
                                 discordClientConfigured = discordRepository.isConfigured,
-                                detectedApplication = permissionSnapshot.detectedApplication,
                                 onConnectDiscord = ::startDiscordAuthorization,
                                 onRefreshProfile = ::refreshDiscordProfile,
                                 onDisconnectDiscord = { confirmDisconnect = true },
@@ -446,7 +444,7 @@ class MainActivity : ComponentActivity() {
                 profileError = null
             }.onFailure { failure ->
                 connectionMessage = failure.message ?: "Discord sign-in did not finish."
-                accountAuthorized = discordRepository.hasCredentials()
+                accountAuthorized = false
             }
         }
     }
@@ -471,7 +469,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshDiscordProfile() {
-        if (!accountAuthorized) {
+        if (!discordRepository.hasCredentials()) {
             profileError = "Connect Discord to load your profile."
             return
         }
@@ -485,8 +483,7 @@ class MainActivity : ComponentActivity() {
                 profileError = null
             }.onFailure { failure ->
                 profileError = failure.message ?: "Could not refresh the Discord profile."
-                accountAuthorized = discordRepository.hasCredentials()
-                if (!accountAuthorized) currentProfile = null
+                accountAuthorized = false
             }
         }
     }

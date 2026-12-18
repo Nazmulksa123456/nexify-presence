@@ -101,8 +101,8 @@ class DiscordOAuthRepository(
                     ),
                 )
                 val tokens = tokenJson.toTokens()
-                credentialStore.saveTokens(tokens)
                 val profile = fetchProfile(tokens)
+                credentialStore.saveTokens(tokens)
                 profileStore.save(profile)
                 mainHandler.post { callback(Result.success(profile.withLocalBio())) }
             } catch (failure: Exception) {

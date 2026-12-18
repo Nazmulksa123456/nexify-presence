@@ -78,19 +78,18 @@ fun SettingsScreen(
             NexifyCard {
                 SectionEyebrow("DISCORD ACCOUNT")
                 Spacer(Modifier.height(PresenceSpacing.md))
-                if (accountAuthorized) {
-                    if (profile != null) {
+                if (profile != null) {
+                    Text(
+                        profile.displayName,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = PresenceColors.textPrimary,
+                    )
+                    Text("@${profile.username} · ${profile.id}", color = PresenceColors.textSecondary)
+                    if (!accountAuthorized) {
                         Text(
-                            profile.displayName,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = PresenceColors.textPrimary,
-                        )
-                        Text("@${profile.username} · ${profile.id}", color = PresenceColors.textSecondary)
-                    } else {
-                        Text(
-                            "Account authorized · profile details unavailable",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PresenceColors.textSecondary,
+                            if (profileLoading) "Verifying saved account…" else "Saved profile · not verified",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PresenceColors.textMuted,
                         )
                     }
                     TextButton(onClick = onRefreshProfile, enabled = !profileLoading) {
@@ -98,11 +97,7 @@ fun SettingsScreen(
                     }
                     TextButton(onClick = onDisconnectDiscord) { Text("Disconnect and clear local account data") }
                 } else {
-                    Text(
-                        "No Discord account is connected.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PresenceColors.textSecondary,
-                    )
+                    Text("No Discord account is connected.", style = MaterialTheme.typography.bodyMedium, color = PresenceColors.textSecondary)
                     Spacer(Modifier.height(PresenceSpacing.sm))
                     NexifyPrimaryButton("Connect Discord", onConnectDiscord)
                 }
@@ -199,12 +194,12 @@ fun SettingsScreen(
         }
         item {
             NexifyCard {
-                SectionEyebrow("FUTURE RICH PRESENCE")
+                SectionEyebrow("RICH PRESENCE")
                 Spacer(Modifier.height(PresenceSpacing.md))
                 Text(
-                    "Discord's official Social SDK supports Android through C++ integrations, but this Kotlin companion does not include that bridge. " +
-                        "This app currently retrieves basic account profile data with the official identify scope; it does not publish Rich Presence. " +
-                        "Console game selection remains manual.",
+                    "Discord's official Android integration requires the Social SDK AAR from the Developer Portal, Android NDK/CMake, and a native C++20 bridge. " +
+                        "The official package is not present in this repository, so activity creation remains local and Nexify cannot publish or confirm a live status. " +
+                        "This is separate from profile sign-in. PC and console choices are manual; Android cannot detect console games.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = PresenceColors.textSecondary,
                 )

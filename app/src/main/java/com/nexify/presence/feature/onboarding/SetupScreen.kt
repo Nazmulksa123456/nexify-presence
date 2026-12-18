@@ -3,19 +3,18 @@ package com.nexify.presence.feature.onboarding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.nexify.presence.feature.permissions.PermissionCenter
 import com.nexify.presence.data.permission.DetectedApplication
 import com.nexify.presence.data.permission.MediaNotificationData
+import com.nexify.presence.feature.permissions.PermissionCenter
+import com.nexify.presence.ui.components.NexifyCard
 import com.nexify.presence.ui.components.NexifyPrimaryButton
 import com.nexify.presence.ui.components.SectionEyebrow
 import com.nexify.presence.ui.theme.PresenceColors
@@ -47,39 +46,46 @@ fun SetupScreen(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             horizontal = PresenceSpacing.xl,
-            vertical = PresenceSpacing.xl,
+            vertical = PresenceSpacing.lg,
         ),
-        verticalArrangement = Arrangement.spacedBy(PresenceSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(PresenceSpacing.md),
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(PresenceSpacing.xs)) {
                 SectionEyebrow("WELCOME TO NEXIFY")
                 Text(
-                    "Set up at your pace.",
-                    style = MaterialTheme.typography.displaySmall,
+                    "Quick setup",
+                    style = MaterialTheme.typography.headlineMedium,
                     color = PresenceColors.textPrimary,
                 )
                 Text(
-                    "Connect Discord or enable only the Android access you want. You can skip everything and create activities manually.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = PresenceColors.textSecondary,
+                    "Choose what you want to enable. Everything is optional.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PresenceColors.textMuted,
                 )
             }
         }
         item {
-            OutlinedButton(
-                onClick = onConnectDiscord,
-                enabled = discordClientConfigured,
-            ) {
-                Text(if (discordClientConfigured) "Connect Discord · optional" else "Discord sign-in not configured")
-            }
-            if (!discordClientConfigured || connectionMessage != null) {
+            NexifyCard {
+                SectionEyebrow("DISCORD ACCOUNT")
                 Text(
-                    connectionMessage
-                        ?: "Discord OAuth needs a Client ID configured for this build; no ID or secret is bundled.",
+                    "Connect your profile · optional",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = PresenceColors.textMuted,
+                    color = PresenceColors.textSecondary,
                 )
+                OutlinedButton(
+                    onClick = onConnectDiscord,
+                    enabled = discordClientConfigured,
+                ) {
+                    Text(if (discordClientConfigured) "Connect Discord" else "Sign-in unavailable")
+                }
+                if (!discordClientConfigured || connectionMessage != null) {
+                    Text(
+                        connectionMessage ?: "Discord sign-in is not configured in this build.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = PresenceColors.textMuted,
+                    )
+                }
             }
         }
         item {
@@ -99,23 +105,17 @@ fun SetupScreen(
                 onSelectApplications = onSelectApplications,
                 onSaveApplications = onSaveApplications,
                 onToggleBackgroundDetection = onToggleBackgroundDetection,
+                compact = true,
             )
         }
         item {
-            Spacer(Modifier.height(PresenceSpacing.xs))
             NexifyPrimaryButton("Finish setup", onFinishSetup)
-        }
-        item {
-            OutlinedButton(onClick = onFinishSetup) {
-                Text("Skip setup and use manual activities")
+            OutlinedButton(
+                onClick = onFinishSetup,
+                modifier = androidx.compose.ui.Modifier.fillMaxWidth(),
+            ) {
+                Text("Skip setup")
             }
-        }
-        item {
-            Text(
-                "System access is optional and is never enabled silently.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = PresenceColors.textMuted,
-            )
         }
     }
 }
